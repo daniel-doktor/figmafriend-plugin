@@ -1,0 +1,2662 @@
+<!DOCTYPE html>
+<!-- build-id:20250213-2317 -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Cursor MCP Plugin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        background: #120130;
+        color: #e4e9f4;
+      }
+      .container {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        padding: 0;
+        overflow: hidden;
+      }
+      .header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 24px 28px;
+        background: #120130;
+        z-index: 100;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      }
+      .header.compact {
+        padding: 16px 20px;
+      }
+      .header-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .settings-toggle {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: rgba(26, 32, 41, 0.5);
+        color: #8fa3c1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        transition: all 0.2s ease;
+      }
+      .settings-toggle:hover {
+        background: rgba(26, 32, 41, 0.7);
+        border-color: rgba(148, 163, 184, 0.5);
+      }
+      .settings-panel {
+        position: fixed;
+        top: 88px;
+        right: 20px;
+        background: rgba(18, 1, 48, 0.98);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 12px;
+        padding: 16px;
+        min-width: 240px;
+        z-index: 200;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        display: none;
+      }
+      .settings-panel.visible {
+        display: block;
+      }
+      .settings-panel.compact {
+        top: 64px;
+      }
+      .settings-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .settings-item:last-child {
+        margin-bottom: 0;
+      }
+      .settings-label {
+        font-size: 12px;
+        color: rgba(226, 232, 240, 0.85);
+      }
+      .toggle-switch {
+        position: relative;
+        width: 40px;
+        height: 20px;
+        background: rgba(99, 112, 134, 0.4);
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.2s ease;
+      }
+      .toggle-switch.active {
+        background: rgba(68, 42, 170, 1);
+      }
+      .toggle-switch::after {
+        content: '';
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: white;
+        top: 2px;
+        left: 2px;
+        transition: left 0.2s ease;
+      }
+      .toggle-switch.active::after {
+        left: 22px;
+      }
+      .ui-mode-selector {
+        display: flex;
+        gap: 8px;
+      }
+      .ui-mode-btn {
+        padding: 6px 12px;
+        font-size: 11px;
+        border-radius: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: rgba(26, 32, 41, 0.5);
+        color: #8fa3c1;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .ui-mode-btn.active {
+        background: rgba(68, 42, 170, 0.3);
+        border-color: rgba(68, 42, 170, 0.6);
+        color: #ECDCD8;
+      }
+      .ui-mode-btn:hover {
+        background: rgba(26, 32, 41, 0.7);
+      }
+      /* Compact mode styles */
+      body.compact .header {
+        padding: 16px 20px;
+      }
+      body.compact .header-text h1 {
+        font-size: 16px;
+      }
+      body.compact .header-text p {
+        font-size: 11px;
+      }
+      body.compact .tabs {
+        top: 72px;
+        padding: 8px 20px 0px 20px;
+      }
+      body.compact .tab {
+        font-size: 12px;
+      }
+      body.compact .tab-content {
+        padding-top: 120px;
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+      body.compact .chat-log {
+        padding: 12px;
+        padding-bottom: 180px;
+      }
+      body.compact .chat-bubble {
+        padding: 10px 12px;
+        font-size: 12px;
+      }
+      .header-logo {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px;
+        background: rgba(68, 42, 170, 1);
+      }
+      .header-text h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .header-text p {
+        margin: 4px 0 0;
+        color: #8fa3c1;
+        font-size: 12px;
+      }
+      .tabs {
+        position: fixed;
+        top: 88px;
+        left: 0;
+        right: 0;
+        display: flex;
+        gap: 18px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+        padding: 12px 28px 0px 28px;
+        background: #120130;
+        z-index: 100;
+        min-height: 40px;
+      }
+      .tab {
+        font-size: 13px;
+        font-weight: 500;
+        color: #8fa3c1 !important;
+        cursor: pointer;
+        padding-bottom: 6px;
+        position: relative;
+        z-index: 101;
+        visibility: visible;
+        opacity: 1;
+      }
+      .tab.active {
+        color: #ECDCD8 !important;
+        border-bottom: 2px solid #ECDCD8;
+      }
+      .tab-content {
+        display: none;
+      }
+      .tab-content.active {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        gap: 16px;
+        padding-top: 140px;
+        padding-left: 28px;
+        padding-right: 28px;
+        padding-bottom: 24px;
+        overflow-y: auto;
+        position: relative;
+        z-index: 1;
+      }
+      .section {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+      }
+      .chat-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .chat-connection-status {
+        font-size: 12px;
+        color: rgba(148, 163, 184, 0.8);
+        padding: 8px 0;
+        margin-bottom: 8px;
+      }
+      .section h2 {
+        margin: 0;
+        font-size: 14px;
+      }
+      button.chat-clear-button {
+        padding: 4px 10px;
+        font-size: 11px;
+        border: none !important;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        color: rgba(226, 232, 240, 0.85);
+        margin-bottom: 6px;
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(99, 112, 134, 0.4);
+        background: rgba(26, 32, 41, 0.95);
+        color: #f1f5ff;
+        font-size: 13px;
+      }
+      input:focus,
+      textarea:focus {
+        outline: none;
+        border-color: rgba(96, 165, 250, 0.6);
+      }
+      textarea {
+        resize: none;
+        min-height: 120px;
+      }
+      button {
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        padding: 8px 14px;
+        border: 1px solid rgba(37, 99, 235, 0.35);
+        background: rgba(37, 99, 235, 0.18);
+        color: #d6e4ff;
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+      button:hover:not(:disabled) {
+        background: rgba(59, 130, 246, 0.25);
+        border-color: rgba(59, 130, 246, 0.38);
+      }
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+      button.secondary {
+        background: rgba(99, 112, 134, 0.18);
+        border: 1px solid rgba(99, 112, 134, 0.35);
+        color: #d6dae6;
+      }
+      .status {
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 10px;
+        font-size: 13px;
+      }
+      .status.connected {
+        background: rgba(34, 197, 94, 0.12);
+        color: #4ade80;
+      }
+      .status.disconnected {
+        background: rgba(244, 63, 94, 0.12);
+        color: #fb7185;
+      }
+      .status.info {
+        background: rgba(59, 130, 246, 0.12);
+        color: #93c5fd;
+      }
+      .link {
+        color: #ECDCD8;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .link:hover {
+        text-decoration: underline;
+      }
+      .chat-log {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 16px;
+        padding-bottom: 220px;
+        border-radius: 12px;
+        border: 1px solid rgba(60, 72, 90, 0.45);
+        background: rgba(14, 19, 27, 0.3);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-size: 13px;
+      }
+      .chat-entry {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .chat-entry.user {
+        align-items: flex-end;
+      }
+      .chat-entry.assistant,
+      .chat-entry.system {
+        align-items: flex-start;
+      }
+      .chat-label {
+        font-size: 11px;
+        color: rgba(148, 163, 184, 0.7);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .chat-timestamp {
+        font-variant-numeric: tabular-nums;
+      }
+      .chat-bubble {
+        max-width: 90%;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.12),
+          rgba(255, 255, 255, 0.04)
+        );
+        color: #f8fbff;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+        backdrop-filter: blur(18px) saturate(140%);
+        -webkit-backdrop-filter: blur(18px) saturate(140%);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+      .chat-entry.user .chat-bubble {
+        background: linear-gradient(
+          135deg,
+          rgba(163, 191, 250, 0.32),
+          rgba(59, 130, 246, 0.55)
+        );
+        border-color: rgba(191, 219, 254, 0.7);
+      }
+      .chat-entry.system .chat-bubble {
+        font-size: 12px;
+        background: rgba(17, 24, 39, 0.65);
+        color: rgba(226, 232, 240, 0.85);
+      }
+      .chat-entry.chat-pending .chat-bubble {
+        opacity: 0.75;
+      }
+      .chat-entry.chat-error .chat-bubble {
+        background: rgba(127, 29, 29, 0.8);
+        border-color: rgba(248, 113, 113, 0.6);
+        color: #fee2e2;
+      }
+      .accordion {
+        border: 1px solid rgba(60, 72, 90, 0.45);
+        border-radius: 12px;
+        background: rgba(14, 19, 27, 0.92);
+        overflow: hidden;
+      }
+      .accordion-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        cursor: pointer;
+        user-select: none;
+        background: rgba(26, 32, 41, 0.5);
+        transition: background 0.2s ease;
+      }
+      .accordion-header:hover {
+        background: rgba(26, 32, 41, 0.7);
+      }
+      .accordion-header h3 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 500;
+        color: #e4e9f4;
+      }
+      .accordion-icon {
+        font-size: 12px;
+        color: #8fa3c1;
+        transition: transform 0.2s ease;
+      }
+      .accordion.expanded .accordion-icon {
+        transform: rotate(180deg);
+      }
+      .accordion-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+      }
+      .accordion.expanded .accordion-content {
+        max-height: 500px;
+      }
+      .log-list {
+        padding: 12px 16px;
+        max-height: 400px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 12px;
+      }
+      .log-entry {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: rgba(26, 32, 41, 0.4);
+      }
+      .log-entry.error {
+        background: rgba(127, 29, 29, 0.3);
+        border-left: 3px solid rgba(248, 113, 113, 0.8);
+      }
+      .log-label {
+        font-size: 11px;
+        color: rgba(148, 163, 184, 0.7);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .log-content {
+        color: rgba(226, 232, 240, 0.85);
+        line-height: 1.4;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .log-entry.error .log-content {
+        color: #fee2e2;
+      }
+      .chat-placeholder {
+        text-align: center;
+        color: rgba(148, 163, 184, 0.6);
+        font-style: italic;
+      }
+      .composer {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 56px);
+        max-width: 720px;
+        box-shadow: 0 24px 80px rgba(8, 12, 18, 0.65);
+        z-index: 20;
+      }
+      .chat-input-wrapper {
+        position: relative;
+      }
+      #chat-input {
+        width: 100%;
+        padding: 14px 50px 14px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(236, 220, 216, 0.4);
+        background: linear-gradient(
+          135deg,
+          rgba(31, 13, 80, 0.7),
+          rgba(13, 3, 46, 0.7)
+        );
+        color: #f1f5ff;
+        font-size: 13px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+        min-height: 110px;
+        max-height: 160px;
+        overflow-y: auto;
+        resize: none;
+        backdrop-filter: blur(18px) saturate(130%);
+        -webkit-backdrop-filter: blur(18px) saturate(130%);
+      }
+      #chat-input:focus {
+        outline: none;
+        border-color: rgba(236, 220, 216, 0.55);
+      }
+      .chat-send-button {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(68, 42, 170, 1);
+        background: rgba(68, 42, 170, 1);
+      }
+      .chat-send-button span {
+        font-size: 10px;
+        line-height: 1;
+        display: inline-block;
+        transform: translateY(0.5px);
+      }
+      .chat-send-button:disabled {
+        opacity: 0.5;
+      }
+      .chat-input-wrapper {
+        position: relative;
+      }
+      .composer {
+        position: relative;
+      }
+      .composer.drag-over {
+        border: 2px dashed rgba(236, 220, 216, 0.6);
+      }
+      .chat-attach-button {
+        position: absolute;
+        left: 16px;
+        bottom: 16px;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(236, 220, 216, 0.4);
+        background: rgba(236, 220, 216, 0.1);
+        cursor: pointer;
+        z-index: 10;
+      }
+      .chat-attach-button:hover {
+        background: rgba(236, 220, 216, 0.2);
+        border-color: rgba(236, 220, 216, 0.6);
+      }
+      .chat-attach-button span {
+        font-size: 14px;
+        line-height: 1;
+      }
+      .chat-images-preview {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 16px;
+        background: rgba(18, 1, 48, 0.5);
+        border-top: 1px solid rgba(236, 220, 216, 0.2);
+      }
+      .chat-image-thumbnail {
+        position: relative;
+        width: 60px;
+        height: 60px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid rgba(236, 220, 216, 0.3);
+        background: rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+      }
+      .chat-image-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .chat-image-thumbnail .remove-btn {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: rgba(244, 63, 94, 0.9);
+        border: none;
+        color: white;
+        font-size: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        padding: 0;
+      }
+      .chat-image-thumbnail .remove-btn:hover {
+        background: rgba(244, 63, 94, 1);
+      }
+      .chat-entry .chat-image-thumbnails {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .chat-entry .chat-image-thumbnails .chat-image-thumbnail {
+        width: 120px;
+        height: 120px;
+      }
+      .hidden-file-input {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header" id="header">
+        <div class="header-logo">
+          <svg width="30" height="30" viewBox="0 0 56 57" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M9.70761 0.0113949C11.1755 0.0113949 11.7902 0.463215 12.3478 2.52055L22.4822 37.4233C23.4723 41.494 24.9442 43.6715 27.5489 43.6715H27.6711C30.2768 43.6715 31.7477 41.494 32.7388 37.4233L42.8702 2.52055C43.4288 0.463215 44.0445 0.0113949 45.5104 0.0113949H53.1839C53.5084 -0.0262725 53.8363 0.0298262 54.1345 0.174046C54.4328 0.318266 54.6909 0.54552 54.883 0.832942C55.075 1.12036 55.1942 1.45782 55.2285 1.81134C55.2628 2.16487 55.211 2.522 55.0783 2.8468L43.9716 40.3349C40.7294 50.6184 39.0822 56.4663 29.3025 56.4663H25.9185C16.1388 56.4663 14.4906 50.6184 11.2494 40.3349L0.140679 2.8468C0.00394887 2.47438 -0.0340991 2.06763 0.0308622 1.67282C0.0958236 1.278 0.261187 0.910969 0.508145 0.613463C0.708035 0.399509 0.947895 0.234985 1.2114 0.13109C1.4749 0.0271961 1.75586 -0.0136288 2.03515 0.0113949H9.70761Z" fill="white"/>
+          </svg>
+        </div>
+        <div class="header-text">
+          <h1>FigmaFriend</h1>
+          <p>Assistance right at hand</p>
+        </div>
+        <div class="header-actions">
+          <button id="btn-settings" class="settings-toggle" type="button" title="Settings">⚙️</button>
+        </div>
+      </div>
+
+      <div id="settings-panel" class="settings-panel">
+        <div class="settings-item">
+          <span class="settings-label">Auto-open on selection</span>
+          <div id="toggle-auto-open" class="toggle-switch"></div>
+        </div>
+        <div class="settings-item">
+          <span class="settings-label">UI Mode</span>
+          <div class="ui-mode-selector">
+            <button id="ui-mode-normal" class="ui-mode-btn active" data-mode="normal">Normal</button>
+            <button id="ui-mode-compact" class="ui-mode-btn" data-mode="compact">Compact</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div id="tab-chat" class="tab active">Chat</div>
+        <div id="tab-connection" class="tab">Connection</div>
+        <div id="tab-data" class="tab">Data</div>
+        <div id="tab-about" class="tab">About</div>
+      </div>
+
+      <div id="content-chat" class="tab-content active">
+        <div class="section">
+          <div class="chat-header">
+            <h2>Conversation</h2>
+            <button id="btn-chat-clear" class="secondary chat-clear-button" type="button">
+              Clear conversation
+            </button>
+          </div>
+          <div id="chat-connection-status" class="chat-connection-status"></div>
+          <div id="chat-log" class="chat-log"></div>
+          <div class="composer" id="composer">
+          <div id="chat-images-preview" class="chat-images-preview" style="display: none;"></div>
+          <div class="chat-input-wrapper">
+            <button id="btn-chat-attach" class="chat-attach-button" type="button" title="Attach image">
+              <span>📎</span>
+            </button>
+            <input type="file" id="file-input" class="hidden-file-input" accept="image/*" multiple>
+            <textarea
+                id="chat-input"
+                placeholder="Example: Add a button default component & Secondary, Hover"
+            ></textarea>
+              <button id="btn-chat-send" class="chat-send-button" type="button">
+                <span>▶</span>
+            </button>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="content-connection" class="tab-content">
+        <div class="section">
+          <h2>Connection</h2>
+          <p>Bridge the plugin UI to the local MCP relay.</p>
+          <label for="port">WebSocket Server Port</label>
+          <input type="number" id="port" value="3055" min="1024" max="65535" />
+          <div style="display: flex; gap: 12px; margin-top: 12px">
+            <button id="btn-connect" type="button">Connect</button>
+            <button id="btn-disconnect" class="secondary" type="button" disabled>
+              Disconnect
+            </button>
+          </div>
+        <div id="connection-status" class="status disconnected">
+          Not connected to Cursor MCP server
+        </div>
+        </div>
+        <div class="accordion expanded" id="log-accordion">
+          <div class="accordion-header" id="log-accordion-header">
+            <h3>Log</h3>
+            <span class="accordion-icon">▼</span>
+          </div>
+          <div class="accordion-content">
+            <div id="log-list" class="log-list"></div>
+          </div>
+        </div>
+        </div>
+        
+      <div id="content-data" class="tab-content">
+        <div class="section">
+          <h2>Variables</h2>
+          <label for="utopia-url">Utopia Space Calculator CSS (optional)</label>
+          <input
+            id="utopia-url"
+            type="text"
+            placeholder="Paste Utopia CSS here"
+          />
+          <button id="btn-create-spacing" type="button">Create spacing variables</button>
+          <p style="font-size: 12px; color: #8fa3c1; margin-top: 8px">
+            Paste your Utopia Space URL; I’ll fetch and parse token pairs automatically.
+          </p>
+          </div>
+        <div class="section">
+          <h2>Type</h2>
+          <label for="utopia-type-css">Utopia Type Calculator CSS (optional)</label>
+          <textarea
+            id="utopia-type-css"
+            rows="4"
+            placeholder="Paste Utopia type CSS here"
+          ></textarea>
+          <button id="btn-create-type-scale" type="button">Create type variables</button>
+          <p style="font-size: 12px; color: #8fa3c1; margin-top: 8px">
+            Paste your Utopia Type CSS; I’ll create type scale variables automatically.
+          </p>
+        </div>
+        <div class="section">
+          <h2>Map Content from URL</h2>
+          <label for="content-url">Page URL or HTML Source</label>
+          <textarea
+            id="content-url"
+            rows="4"
+            placeholder="Option A: Paste a page URL (e.g. https://example.com/product)
+
+Option B: If blocked by CORS, paste the HTML source instead"
+          ></textarea>
+          <button id="btn-map-content" type="button">Map content to tiles</button>
+        </div>
+      </div>
+
+      <div id="content-about" class="tab-content">
+        <div class="section">
+          <h2>About</h2>
+          <p>
+            This plugin lets Cursor AI communicate with Figma, enabling design automation flows.
+            <a class="link" onclick="window.open('https://github.com/grab/cursor-talk-to-figma-mcp', '_blank')">GitHub</a>
+          </p>
+          <p>Version: 1.0.0</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tabs = Array.from(document.querySelectorAll(".tab"));
+      const tabContents = Array.from(document.querySelectorAll(".tab-content"));
+      const chatLog = document.getElementById("chat-log");
+      const chatInput = document.getElementById("chat-input");
+      const chatSendButton = document.getElementById("btn-chat-send");
+      const chatClearButton = document.getElementById("btn-chat-clear");
+      const connectButton = document.getElementById("btn-connect");
+      const disconnectButton = document.getElementById("btn-disconnect");
+      const connectionStatus = document.getElementById("connection-status");
+      const portInput = document.getElementById("port");
+      const utopiaUrlInput = document.getElementById("utopia-url");
+      const createSpacingButton = document.getElementById("btn-create-spacing");
+      const utopiaTypeInput = document.getElementById("utopia-type-css");
+      const createTypeButton = document.getElementById("btn-create-type-scale");
+
+      const CATALOG_CACHE_TTL_MS = 3 * 60 * 1000;
+      const SCENE_CONTEXT_TTL_MS = 2 * 1000;
+
+      const state = {
+        socket: null,
+        connected: false,
+        connecting: false,
+        channel: null,
+        serverPort: 3055,
+        pendingRequests: new Map(),
+        bridge: {
+          joinedChannel: null,
+          joinPendingChannel: null,
+          joinPromise: null,
+        },
+        pendingFigmaCommands: new Map(),
+        catalog: {
+          components: [],
+          variables: [],
+          lastFetchedAt: 0,
+        },
+        scene: {
+          document: null,
+          selection: null,
+          lastFetchedAt: 0,
+        },
+        chat: {
+          history: [],
+        },
+        systemLog: [],
+        pendingImages: [],
+        pendingColorCreation: null,
+        lastImagePayload: [],
+        autoOpenEnabled: true,
+        uiMode: "normal",
+      };
+
+      const CONFIRMATION_WORDS = [
+        "yes",
+        "y",
+        "yeah",
+        "yep",
+        "sure",
+        "ok",
+        "okay",
+        "please",
+        "please do",
+        "do it",
+        "go ahead",
+        "create it",
+        "confirm",
+        "yes please",
+        "yes please do",
+        "yes please do it",
+        "yes please go ahead",
+        "yes do it",
+        "yes go ahead",
+        "please do it",
+        "please do",
+        "yup",
+        "yep",
+        "build",
+        "build it",
+        "start building",
+        "start building it",
+        "create the card",
+        "create card",
+        "create card component",
+        "create the card component",
+      ];
+
+      const ACTION_CONFIRMATION_PATTERNS = [
+        /^(start\s+)?build(ing)?\s+(the\s+)?(card|component)(\s+component)?$/,
+        /^(build|create)\s+(the\s+)?(card|component)(\s+component)?$/,
+        /^(start\s+)?build(ing)?\s+it$/,
+        /^build\s+card$/,
+        /^build\s+component$/,
+      ];
+
+      function normalizeConfirmationCandidate(text) {
+        if (!text) return "";
+        return text
+          .trim()
+          .toLowerCase()
+          .replace(/[\u201c\u201d]/g, '"')
+          .replace(/[^a-z0-9\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function isConfirmationResponse(text) {
+        const normalized = normalizeConfirmationCandidate(text);
+        if (!normalized) return false;
+        if (CONFIRMATION_WORDS.includes(normalized)) {
+          return true;
+        }
+        for (const pattern of ACTION_CONFIRMATION_PATTERNS) {
+          if (pattern.test(normalized)) {
+            return true;
+          }
+        }
+        const tokens = normalized.split(" ");
+        if (!tokens.length) return false;
+        const firstWord = tokens[0];
+        if (!CONFIRMATION_WORDS.includes(firstWord)) {
+          return false;
+        }
+        const allowedTrailingWords = new Set([
+          "please",
+          "kindly",
+          "do",
+          "it",
+          "go",
+          "ahead",
+          "thanks",
+          "thank",
+          "you",
+        ]);
+        for (let index = 1; index < tokens.length; index += 1) {
+          if (!allowedTrailingWords.has(tokens[index])) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function extractMissingComponentName(message) {
+        if (typeof message !== "string" || !message) {
+          return null;
+        }
+        const patterns = [
+          /Component\s+"([^"]+)"\s+is not available/i,
+          /I couldn't find a ['"]([^"']+)['"] component/i,
+          /create this component\s+["']([^"']+)["']/i,
+        ];
+        for (const regex of patterns) {
+          const match = message.match(regex);
+          if (match && match[1]) {
+            return match[1].trim();
+          }
+        }
+        return null;
+      }
+
+      function mapImagesForPayload(collection) {
+        return collection.map((img) => ({
+          base64: img.base64,
+          mimeType: img.mimeType || "image/png",
+          ...(img.nodeId && { nodeId: img.nodeId }),
+        }));
+      }
+
+      const CHAT_ROLE_LABELS = {
+        user: "You",
+        assistant: "Assistant",
+        system: "System",
+      };
+
+      function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function generateChannelName() {
+        const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+        let result = "";
+        for (let i = 0; i < 8; i += 1) {
+          result += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return result;
+      }
+
+      function formatTimestamp(value) {
+        try {
+          return new Intl.DateTimeFormat(undefined, {
+            hour: "2-digit",
+            minute: "2-digit",
+          }).format(new Date(value));
+          } catch (error) {
+          return "";
+        }
+      }
+
+      function injectMultilineText(target, value) {
+        const text = value == null ? "" : String(value);
+        const lines = text.split(/\n/);
+        lines.forEach((line, index) => {
+          target.appendChild(document.createTextNode(line));
+          if (index < lines.length - 1) {
+            target.appendChild(document.createElement("br"));
+          }
+        });
+      }
+
+      function createChatEntryElement(entry) {
+        const wrapper = document.createElement("div");
+        wrapper.classList.add("chat-entry", entry.role);
+        if (entry.status) {
+          wrapper.classList.add(`chat-${entry.status}`);
+        }
+
+        const label = document.createElement("div");
+        label.className = "chat-label";
+        label.appendChild(
+          document.createTextNode(CHAT_ROLE_LABELS[entry.role] || entry.role)
+        );
+
+        if (entry.timestamp) {
+          const timestampEl = document.createElement("span");
+          timestampEl.className = "chat-timestamp";
+          timestampEl.textContent = formatTimestamp(entry.timestamp);
+          label.appendChild(timestampEl);
+        }
+
+        const bubble = document.createElement("div");
+        bubble.className = "chat-bubble";
+        injectMultilineText(bubble, entry.content);
+
+        // Add image thumbnails if present
+        if (entry.images && Array.isArray(entry.images) && entry.images.length > 0) {
+          const imagesContainer = document.createElement("div");
+          imagesContainer.className = "chat-image-thumbnails";
+          entry.images.forEach((image) => {
+            const thumb = document.createElement("div");
+            thumb.className = "chat-image-thumbnail";
+            const img = document.createElement("img");
+            if (image.url) {
+              img.src = image.url;
+            } else if (image.base64) {
+              img.src = `data:${image.mimeType || "image/png"};base64,${image.base64}`;
+            }
+            img.alt = image.source || "Image";
+            thumb.appendChild(img);
+            imagesContainer.appendChild(thumb);
+          });
+          bubble.appendChild(imagesContainer);
+        }
+
+        wrapper.appendChild(label);
+        wrapper.appendChild(bubble);
+        return wrapper;
+      }
+
+      function renderChatHistory() {
+        if (!chatLog) return;
+        chatLog.innerHTML = "";
+        // Filter out system messages from chat history
+        const chatEntries = state.chat.history.filter(entry => entry.role !== "system");
+        if (!chatEntries.length) {
+          const placeholder = document.createElement("div");
+          placeholder.className = "chat-placeholder";
+          placeholder.textContent = "Command responses will appear here.";
+          chatLog.appendChild(placeholder);
+            return;
+          }
+        chatEntries.forEach((entry) => {
+          chatLog.appendChild(createChatEntryElement(entry));
+        });
+        chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      function addChatEntry(entry) {
+        const normalized = {
+          id: entry.id || generateId(),
+          role: entry.role || "system",
+          content:
+            entry.content === undefined || entry.content === null
+              ? ""
+              : String(entry.content),
+          images: Array.isArray(entry.images) ? entry.images : [],
+          status: entry.status || "ready",
+          timestamp: entry.timestamp ?? Date.now(),
+        };
+        state.chat.history.push(normalized);
+        renderChatHistory();
+        return normalized.id;
+      }
+
+      function updateChatEntry(id, updates) {
+        const target = state.chat.history.find((item) => item.id === id);
+        if (!target) return;
+        Object.assign(target, updates);
+        if (!("timestamp" in updates) && !target.timestamp) {
+          target.timestamp = Date.now();
+        }
+        renderChatHistory();
+      }
+
+      function clearChatHistory() {
+        state.chat.history = [];
+        renderChatHistory();
+      }
+
+      function formatAssistantResult(result) {
+        if (typeof result === "string") {
+          return result;
+        }
+        if (!result || typeof result !== "object") {
+          return "Done.";
+        }
+
+        // Build technical details for system log
+        const technicalDetails = [];
+
+        if (typeof result.summary === "string" && result.summary.trim()) {
+          technicalDetails.push(`Summary: ${result.summary.trim()}`);
+        }
+
+        if (Array.isArray(result.steps) && result.steps.length) {
+          const steps = result.steps
+            .map((step, index) => {
+              if (typeof step === "string") {
+                return `• ${step}`;
+              }
+              if (step && typeof step === "object") {
+                if (typeof step.description === "string") {
+                  return `• ${step.description}`;
+                }
+                if (typeof step.command === "string") {
+                  return `• ${step.command}`;
+                }
+              }
+              return `• Step ${index + 1}`;
+            })
+            .join("\n");
+          technicalDetails.push(`Steps:\n${steps}`);
+        }
+
+        if (Array.isArray(result.warnings) && result.warnings.length) {
+          const warnings = result.warnings
+            .map((warning) =>
+              typeof warning === "string" ? `• ${warning}` : "• Warning"
+            )
+            .join("\n");
+          technicalDetails.push(`Warnings:\n${warnings}`);
+        }
+
+        if (
+          result.execution &&
+          typeof result.execution === "object" &&
+          "success" in result.execution
+        ) {
+          if (result.execution.success) {
+            technicalDetails.push("Execution: completed successfully.");
+          } else {
+            technicalDetails.push(
+              `Execution failed: ${
+                result.execution.error || "Unknown error"
+              }`
+            );
+          }
+        }
+
+        // Log technical details to system log
+        if (technicalDetails.length > 0) {
+          postSystemMessage(technicalDetails.join("\n\n"), 
+            result.execution && result.execution.success === false ? "error" : "info");
+        }
+
+        // For chat, prioritize Notes (user-facing message)
+        if (typeof result.notes === "string" && result.notes.trim()) {
+          return result.notes.trim();
+        }
+
+        // Fallback to summary if no notes
+        if (typeof result.summary === "string" && result.summary.trim()) {
+          return result.summary.trim();
+        }
+
+        // Fallback to message if available
+        if (typeof result.message === "string" && result.message.trim()) {
+          return result.message.trim();
+        }
+
+        // Final fallback
+        if (result.execution && result.execution.success) {
+          return "Done.";
+        }
+
+        return "No response.";
+      }
+
+      function postSystemMessage(content, status = "info") {
+        const logEntry = {
+          id: generateId(),
+          content: content ?? "",
+          status,
+          timestamp: Date.now(),
+        };
+        state.systemLog.push(logEntry);
+        renderSystemLog();
+        // Update chat connection status if this is a connection message
+        if (content && typeof content === "string" && content.includes("Connected to channel")) {
+          updateChatConnectionStatus();
+        }
+      }
+
+      function renderSystemLog() {
+        const logList = document.getElementById("log-list");
+        if (!logList) return;
+        logList.innerHTML = "";
+        if (!state.systemLog.length) {
+          const placeholder = document.createElement("div");
+          placeholder.className = "chat-placeholder";
+          placeholder.textContent = "No system messages yet.";
+          logList.appendChild(placeholder);
+          return;
+        }
+        state.systemLog.forEach((entry) => {
+          const logEntry = document.createElement("div");
+          logEntry.className = "log-entry";
+          if (entry.status === "error") {
+            logEntry.classList.add("error");
+          }
+
+          const label = document.createElement("div");
+          label.className = "log-label";
+          label.appendChild(document.createTextNode("System"));
+          if (entry.timestamp) {
+            const timestampEl = document.createElement("span");
+            timestampEl.className = "chat-timestamp";
+            timestampEl.textContent = formatTimestamp(entry.timestamp);
+            label.appendChild(timestampEl);
+          }
+
+          const content = document.createElement("div");
+          content.className = "log-content";
+          injectMultilineText(content, entry.content);
+
+          logEntry.appendChild(label);
+          logEntry.appendChild(content);
+          logList.appendChild(logEntry);
+        });
+        logList.scrollTop = logList.scrollHeight;
+      }
+
+      function updateChatConnectionStatus() {
+        const chatConnectionStatus = document.getElementById("chat-connection-status");
+        if (!chatConnectionStatus) return;
+
+        // Find the most recent "Connected to channel" message from system log
+        const connectionMessage = state.systemLog
+          .slice()
+          .reverse()
+          .find(entry => 
+            entry.content && 
+            typeof entry.content === "string" && 
+            entry.content.includes("Connected to channel")
+          );
+
+        if (connectionMessage && state.connected) {
+          // Extract just the "Connected to channel X" part
+          const match = connectionMessage.content.match(/Connected to channel ([^.]+)/);
+          if (match) {
+            chatConnectionStatus.textContent = `Connected to channel ${match[1]}.`;
+          } else {
+            chatConnectionStatus.textContent = connectionMessage.content.split(".")[0] + ".";
+          }
+        } else if (!state.connected) {
+          chatConnectionStatus.textContent = "";
+        }
+      }
+
+      renderChatHistory();
+      renderSystemLog();
+      updateChatConnectionStatus();
+
+      // Accordion toggle functionality
+      const logAccordion = document.getElementById("log-accordion");
+      const logAccordionHeader = document.getElementById("log-accordion-header");
+      if (logAccordion && logAccordionHeader) {
+        logAccordionHeader.addEventListener("click", () => {
+          logAccordion.classList.toggle("expanded");
+        });
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          tabs.forEach((t) => t.classList.remove("active"));
+          tabContents.forEach((c) => c.classList.remove("active"));
+
+          tab.classList.add("active");
+          const contentId = "content-" + tab.id.split("-")[1];
+          const content = document.getElementById(contentId);
+          if (content) {
+            content.classList.add("active");
+          }
+        });
+      });
+
+      function updateConnectionStatus(isConnected, message) {
+        connectionStatus.textContent = message;
+        connectionStatus.classList.remove("connected", "disconnected", "info");
+        connectionStatus.classList.add(
+          isConnected ? "connected" : "disconnected"
+        );
+        if (isConnected) {
+          connectButton.disabled = true;
+          disconnectButton.disabled = false;
+        } else {
+          connectButton.disabled = state.connecting;
+          disconnectButton.disabled = true;
+        }
+        updateChatConnectionStatus();
+      }
+
+      function handleConnectionError(error) {
+        console.error("Connection error", error);
+        postSystemMessage(
+          error?.message
+            ? `Connection error: ${error.message}`
+            : "Connection error.",
+          "error"
+        );
+      }
+
+      async function connectToServer(port) {
+        if (state.connected && state.socket) {
+          postSystemMessage(
+            `Already connected to ws://localhost:${port} (channel ${state.channel}).`,
+            "info"
+          );
+            return;
+          }
+
+        if (state.connecting) {
+          postSystemMessage(
+            `Already attempting to connect to ws://localhost:${port}…`,
+            "info"
+          );
+          return;
+        }
+
+        try {
+          const ws = new WebSocket(`ws://localhost:${port}`);
+          state.socket = ws;
+          state.serverPort = port;
+          state.connecting = true;
+          connectButton.disabled = true;
+
+          ws.onopen = () => {
+            const channel = generateChannelName();
+            state.channel = channel;
+            state.bridge.joinedChannel = null;
+            state.bridge.joinPendingChannel = null;
+            ws.send(JSON.stringify({ type: "join", channel }));
+            postSystemMessage(
+              `Connected to ws://localhost:${port}, joining channel ${channel}…`,
+              "info"
+            );
+          };
+
+          ws.onmessage = (event) => {
+            try {
+              const data = JSON.parse(event.data);
+              if (data.type === "system" && data.message?.result) {
+                state.connecting = false;
+                  state.connected = true;
+                  updateConnectionStatus(
+                    true,
+                  `Connected to ws://localhost:${port} (channel ${data.channel})`
+                );
+                postSystemMessage(
+                  `Connected to channel ${data.channel}.`,
+                  "ready"
+                );
+                ensureBridgeJoined(state.channel)
+                  .then(() => refreshCatalogs(true))
+                  .catch((error) => {
+                    console.warn(
+                      `[bridge] Failed to sync catalog after join: ${
+                        error instanceof Error ? error.message : String(error)
+                      }`
+                    );
+                  });
+              } else if (data.type === "error") {
+                state.connecting = false;
+                updateConnectionStatus(false, `Error: ${data.message}`);
+                postSystemMessage(`Error: ${data.message}`, "error");
+                ws.close();
+              }
+              handleSocketMessage(data);
+            } catch (error) {
+              console.error("Failed to parse socket message", error);
+              postSystemMessage("Failed to parse message from server.", "error");
+            }
+          };
+
+          ws.onclose = () => {
+            state.connecting = false;
+            state.connected = false;
+            state.socket = null;
+            state.bridge.joinedChannel = null;
+            state.bridge.joinPendingChannel = null;
+            state.pendingFigmaCommands.clear();
+            updateConnectionStatus(false, "Disconnected from server");
+            postSystemMessage("Disconnected from server.", "info");
+          };
+
+          ws.onerror = (error) => {
+            state.connecting = false;
+            updateConnectionStatus(false, "Connection error");
+            handleConnectionError(error);
+          };
+        } catch (error) {
+          state.connecting = false;
+          handleConnectionError(error);
+        }
+      }
+
+      function disconnectFromServer() {
+        if (state.socket) {
+          state.socket.close();
+          state.socket = null;
+        }
+        state.connecting = false;
+          state.connected = false;
+        state.bridge.joinedChannel = null;
+        state.bridge.joinPendingChannel = null;
+        state.pendingFigmaCommands.clear();
+          updateConnectionStatus(false, "Disconnected from server");
+        postSystemMessage("Disconnected from server.", "info");
+      }
+
+      function handleSocketMessage(envelope) {
+        if (!envelope || typeof envelope !== "object") {
+          return;
+        }
+
+        const innerMessage =
+          typeof envelope.message === "object" && envelope.message
+            ? envelope.message
+            : null;
+
+        if (
+          envelope.type === "message" &&
+          innerMessage &&
+          typeof innerMessage.command === "string"
+        ) {
+          forwardCommandToFigma(envelope, innerMessage);
+          return;
+        }
+
+        if (envelope.id && state.pendingRequests.has(envelope.id)) {
+          const pending = state.pendingRequests.get(envelope.id);
+          state.pendingRequests.delete(envelope.id);
+          if (!pending) {
+            return;
+          }
+
+          if (innerMessage && innerMessage.error) {
+            pending.reject(new Error(String(innerMessage.error)));
+          } else if (innerMessage && "result" in innerMessage) {
+            pending.resolve(innerMessage.result);
+          } else if ("error" in envelope) {
+            pending.reject(new Error(String(envelope.error)));
+          } else if ("result" in envelope) {
+            pending.resolve(envelope.result);
+          } else {
+            pending.resolve(innerMessage ?? envelope);
+          }
+        }
+      }
+
+      function forwardCommandToFigma(envelope, message) {
+        if (!state.socket || state.socket.readyState !== WebSocket.OPEN) {
+          console.warn("[bridge] Dropping command because socket is closed");
+          return;
+        }
+
+        const command = message.command;
+        const params =
+          message.params && typeof message.params === "object"
+            ? message.params
+            : {};
+        const requestId =
+          typeof message.id === "string" && message.id
+            ? message.id
+            : typeof envelope.id === "string" && envelope.id
+              ? envelope.id
+              : generateId();
+
+        state.pendingFigmaCommands.set(requestId, {
+          envelopeId: envelope.id ?? null,
+        });
+
+        try {
+            parent.postMessage(
+              {
+                pluginMessage: {
+                  type: "execute-command",
+                id: requestId,
+                command,
+                params,
+                },
+              },
+              "*"
+            );
+          } catch (error) {
+          console.error(
+            "[bridge] Failed to forward command to Figma main thread",
+            error
+          );
+          state.pendingFigmaCommands.delete(requestId);
+          sendCommandFailureToServer(requestId, {
+            error:
+              error instanceof Error ? error.message : "Failed to reach Figma",
+          });
+        }
+      }
+
+      function sendCommandResultToServer(requestId, payload) {
+        if (!state.socket || state.socket.readyState !== WebSocket.OPEN) {
+            return;
+          }
+
+        const envelope = {
+          id: requestId,
+              type: "message",
+              channel: state.channel,
+              message: {
+            id: requestId,
+            ...payload,
+              },
+            };
+
+            try {
+          state.socket.send(JSON.stringify(envelope));
+            } catch (error) {
+          console.error(
+            "[bridge] Failed to send command result back to server",
+            error
+          );
+        }
+      }
+
+      function sendCommandFailureToServer(requestId, payload) {
+        sendCommandResultToServer(requestId, payload);
+      }
+
+      function sendCommand(command, params = {}, options = {}) {
+        const timeoutMs =
+          typeof options.timeoutMs === "number" && options.timeoutMs > 0
+            ? options.timeoutMs
+            : 30000;
+        return new Promise((resolve, reject) => {
+          if (!state.connected || !state.socket) {
+            reject(new Error("Not connected to server"));
+            return;
+          }
+
+          const id = generateId();
+          const pendingRecord = {};
+          state.pendingRequests.set(id, pendingRecord);
+
+          const payload = {
+              id,
+              type: "message",
+              channel: state.channel,
+              message: {
+                id,
+                command,
+                params,
+              },
+          };
+
+            state.socket.send(JSON.stringify(payload));
+
+          const timeoutHandle = setTimeout(() => {
+            if (state.pendingRequests.has(id)) {
+              state.pendingRequests.delete(id);
+              reject(new Error("Request timed out"));
+            }
+          }, timeoutMs);
+
+          pendingRecord.resolve = (value) => {
+            clearTimeout(timeoutHandle);
+            resolve(value);
+          };
+          pendingRecord.reject = (error) => {
+            clearTimeout(timeoutHandle);
+            reject(error);
+                };
+              });
+      }
+
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || typeof data !== "object") {
+          return;
+        }
+
+        if ("pluginMessage" in data && data.pluginMessage) {
+          const message = data.pluginMessage;
+          if (!message || typeof message !== "object") {
+          return;
+        }
+
+          switch (message.type) {
+            case "command-result": {
+              const requestId = message.id;
+              if (typeof requestId === "string" && requestId) {
+                state.pendingFigmaCommands.delete(requestId);
+                sendCommandResultToServer(requestId, { result: message.result });
+              }
+            break;
+          }
+            case "command-error": {
+              const requestId = message.id;
+              if (typeof requestId === "string" && requestId) {
+                state.pendingFigmaCommands.delete(requestId);
+                const errorMessage =
+                  typeof message.error === "string" && message.error
+                    ? message.error
+                    : "Error executing command";
+                sendCommandFailureToServer(requestId, { error: errorMessage });
+              }
+              break;
+            }
+            case "auto-connect": {
+              if (!state.connected && !state.connecting) {
+                connectToServer(state.serverPort);
+              }
+              // Handle plugin settings from code.js
+              if (message.pluginSettings) {
+                updatePluginSettingsUI(message.pluginSettings);
+              }
+            break;
+          }
+            case "init-settings": {
+              if (message.settings) {
+                if (message.settings.serverPort) {
+                  state.serverPort = message.settings.serverPort;
+                }
+                if (message.settings.autoOpenEnabled !== undefined) {
+                  state.autoOpenEnabled = message.settings.autoOpenEnabled;
+                }
+                if (message.settings.uiMode) {
+                  state.uiMode = message.settings.uiMode;
+                  applyUIMode(message.settings.uiMode);
+                }
+                updatePluginSettingsUI({
+                  autoOpenEnabled: state.autoOpenEnabled,
+                  uiMode: state.uiMode,
+                });
+              }
+              break;
+            }
+            case "selection-changed": {
+              // Handle selection change - could highlight or show info
+              if (message.selection && message.selection.length > 0) {
+                // Optional: show brief notification
+                console.log("[ui] Selection changed:", message.selection);
+              }
+              break;
+            }
+            case "relaunch-opened": {
+              // Plugin was opened via relaunch button
+              postSystemMessage("Opened via relaunch button", "info");
+              break;
+            }
+            default:
+                    break;
+                  }
+        }
+      });
+
+      function ensureBridgeJoined(channel) {
+        if (!channel || !state.socket || !state.connected) {
+          return Promise.resolve();
+        }
+
+        if (state.bridge.joinedChannel === channel) {
+          return Promise.resolve();
+        }
+
+        if (
+          state.bridge.joinPendingChannel === channel &&
+          state.bridge.joinPromise
+        ) {
+          return state.bridge.joinPromise;
+        }
+
+        state.bridge.joinPendingChannel = channel;
+        const joinPromise = sendCommand("join_channel", { channel })
+          .then(() => {
+            state.bridge.joinedChannel = channel;
+            console.info(`[ui] Bridge joined channel ${channel}`);
+          })
+          .catch((error) => {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            postSystemMessage(
+              `Failed to sync with agent bridge: ${message}`,
+              "error"
+            );
+          })
+          .finally(() => {
+            if (state.bridge.joinPendingChannel === channel) {
+              state.bridge.joinPendingChannel = null;
+            }
+            if (state.bridge.joinPromise === joinPromise) {
+              state.bridge.joinPromise = null;
+            }
+          });
+
+        state.bridge.joinPromise = joinPromise;
+        return joinPromise;
+      }
+
+      function shouldRefreshCatalogs(force = false) {
+        if (force) return true;
+        if (!state.catalog.lastFetchedAt) return true;
+        return Date.now() - state.catalog.lastFetchedAt > CATALOG_CACHE_TTL_MS;
+      }
+
+      async function refreshCatalogs(force = false) {
+        if (!state.connected) {
+          return;
+        }
+
+        if (!shouldRefreshCatalogs(force)) {
+          return;
+        }
+
+        try {
+          const extendedTimeout = 120000;
+          const [componentsResult, variablesResult] = await Promise.all([
+            sendCommand(
+              "get_local_components",
+              { __timeoutMs: extendedTimeout },
+              { timeoutMs: extendedTimeout }
+            ),
+            sendCommand(
+              "get_local_variables",
+              { __timeoutMs: extendedTimeout },
+              { timeoutMs: extendedTimeout }
+            ),
+          ]);
+
+          const componentEntries = Array.isArray(componentsResult?.components)
+            ? componentsResult.components
+            : Array.isArray(componentsResult)
+              ? componentsResult
+              : [];
+
+          const variableEntries = Array.isArray(variablesResult?.variables)
+            ? variablesResult.variables
+            : Array.isArray(variablesResult)
+              ? variablesResult
+              : [];
+
+          state.catalog.components = componentEntries;
+          state.catalog.variables = variableEntries;
+          state.catalog.lastFetchedAt = Date.now();
+        } catch (error) {
+          console.warn(
+            `[catalog] Failed to refresh: ${
+              error instanceof Error ? error.message : String(error)
+            }`
+          );
+        }
+      }
+
+      async function refreshSceneContext(force = false) {
+        if (!state.connected) {
+          return;
+        }
+
+        if (
+          !force &&
+          state.scene.lastFetchedAt &&
+          Date.now() - state.scene.lastFetchedAt < SCENE_CONTEXT_TTL_MS
+        ) {
+          return;
+        }
+
+        try {
+          const [documentInfo, selectionInfo] = await Promise.all([
+            sendCommand("get_document_info"),
+            sendCommand("get_selection"),
+          ]);
+
+          state.scene.document =
+            documentInfo && typeof documentInfo === "object" ? documentInfo : null;
+          state.scene.selection =
+            selectionInfo && typeof selectionInfo === "object" ? selectionInfo : null;
+          state.scene.lastFetchedAt = Date.now();
+        } catch (error) {
+          console.warn(
+            `[scene] Failed to refresh context: ${
+              error instanceof Error ? error.message : String(error)
+            }`
+          );
+        }
+      }
+
+      function buildUserContext() {
+        const componentCatalog = state.catalog.components.map((entry) => ({
+          id: entry.id ?? null,
+          name: entry.displayName || entry.name || "",
+          parentName: entry.parentName || null,
+          variantPropertyCount: entry.variantPropertyCount ?? entry.variantCount ?? 0,
+        }));
+
+        const variableCatalog = state.catalog.variables
+          .map((entry) => entry.name)
+          .filter((name) => typeof name === "string" && name.trim().length > 0);
+
+        const currentPage =
+          state.scene.document &&
+          typeof state.scene.document === "object" &&
+          state.scene.document.currentPage
+            ? state.scene.document.currentPage
+            : null;
+
+        const selectionInfo =
+          state.scene.selection && typeof state.scene.selection === "object"
+            ? state.scene.selection
+            : null;
+        const selectionEntries = Array.isArray(selectionInfo?.selection)
+          ? selectionInfo.selection.filter(
+              (node) => node && typeof node === "object"
+            )
+          : [];
+        const limitedSelection = selectionEntries.slice(0, 8);
+        const selectionNames = limitedSelection
+          .map((node) => (typeof node.name === "string" ? node.name : null))
+          .filter((name) => typeof name === "string" && name.trim().length > 0);
+        const selectionTypes = limitedSelection
+          .map((node) => (typeof node.type === "string" ? node.type : null))
+          .filter((type) => typeof type === "string" && type.trim().length > 0);
+
+        const componentCatalogLength = state.catalog.components.length;
+        const variableCatalogLength = state.catalog.variables.length;
+
+        const summaryBits = [];
+        if (componentCatalog.length > 0) {
+          summaryBits.push(`${componentCatalog.length} components`);
+        }
+        if (variableCatalog.length > 0) {
+          summaryBits.push(`${variableCatalog.length} variables`);
+        }
+
+                return {
+              channel: state.channel,
+              connected: state.connected,
+          cachedComponents: componentCatalog.length,
+          cachedVariables: variableCatalog.length,
+              componentCatalog,
+          componentCatalogLength,
+              variableCatalog,
+          variableCatalogLength,
+          currentPageName:
+            currentPage && typeof currentPage.name === "string"
+              ? currentPage.name
+                      : null,
+          currentPageId:
+            currentPage && typeof currentPage.id === "string"
+              ? currentPage.id
+                      : null,
+          selectionCount:
+            typeof selectionInfo?.selectionCount === "number"
+              ? selectionInfo.selectionCount
+              : selectionEntries.length,
+          selectionNames,
+          selectionTypes,
+          contextSummary: summaryBits.length
+            ? `Catalog snapshot: ${summaryBits.join(", ")}`
+            : undefined,
+        };
+      }
+
+      connectButton.addEventListener("click", () => {
+        if (state.connecting) {
+          postSystemMessage(
+            `Already attempting to connect to ws://localhost:${state.serverPort}…`,
+            "info"
+              );
+              return;
+            }
+        const port = parseInt(portInput.value, 10) || 3055;
+        updateConnectionStatus(false, `Connecting to ws://localhost:${port}…`);
+        postSystemMessage(
+          `Attempting to connect to ws://localhost:${port}…`,
+          "info"
+        );
+        connectToServer(port);
+      });
+
+      disconnectButton.addEventListener("click", () => {
+        disconnectFromServer();
+      });
+
+      // Image handling functions
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const base64 = reader.result.split(",")[1];
+            resolve({
+              base64,
+              mimeType: file.type || "image/png",
+              source: "upload",
+              filename: file.name,
+            });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function addImageFromFile(file) {
+        try {
+          const imageData = await fileToBase64(file);
+          state.pendingImages.push(imageData);
+          renderImagePreview();
+        } catch (error) {
+          postSystemMessage(`Failed to load image: ${error.message}`, "error");
+        }
+      }
+
+      function removePendingImage(index) {
+        state.pendingImages.splice(index, 1);
+        renderImagePreview();
+      }
+
+      function renderImagePreview() {
+        const preview = document.getElementById("chat-images-preview");
+        if (!preview) return;
+
+        if (state.pendingImages.length === 0) {
+          preview.style.display = "none";
+          preview.innerHTML = "";
+          return;
+        }
+
+        preview.style.display = "flex";
+        preview.innerHTML = "";
+        state.pendingImages.forEach((image, index) => {
+          const thumb = document.createElement("div");
+          thumb.className = "chat-image-thumbnail";
+          const img = document.createElement("img");
+          img.src = `data:${image.mimeType || "image/png"};base64,${image.base64}`;
+          img.alt = image.filename || image.source || "Image";
+          thumb.appendChild(img);
+          const removeBtn = document.createElement("button");
+          removeBtn.className = "remove-btn";
+          removeBtn.textContent = "×";
+          removeBtn.onclick = () => removePendingImage(index);
+          thumb.appendChild(removeBtn);
+          preview.appendChild(thumb);
+        });
+      }
+
+      function sendFigmaCommand(command, params = {}) {
+        return new Promise((resolve, reject) => {
+          const requestId = generateId();
+          const timeout = setTimeout(() => {
+            reject(new Error("Command timed out"));
+          }, 30000);
+
+          const handleMessage = (event) => {
+            const data = event.data;
+            if (!data || typeof data !== "object" || !data.pluginMessage) {
+              return;
+            }
+            const message = data.pluginMessage;
+            if (message.id === requestId) {
+              window.removeEventListener("message", handleMessage);
+              clearTimeout(timeout);
+              if (message.type === "command-result") {
+                resolve(message.result);
+              } else if (message.type === "command-error") {
+                reject(new Error(message.error || "Command failed"));
+              }
+            }
+          };
+
+          window.addEventListener("message", handleMessage);
+
+          try {
+            parent.postMessage(
+              {
+                pluginMessage: {
+                  type: "execute-command",
+                  id: requestId,
+                  command,
+                  params,
+                },
+              },
+              "*"
+            );
+          } catch (error) {
+            window.removeEventListener("message", handleMessage);
+            clearTimeout(timeout);
+            reject(error);
+          }
+        });
+      }
+
+      async function exportFigmaSelection() {
+        try {
+          const result = await sendFigmaCommand("export_selected_nodes", {});
+          if (result && result.success && Array.isArray(result.images)) {
+            result.images.forEach((img) => {
+              state.pendingImages.push({
+                base64: img.imageData,
+                mimeType: img.mimeType || "image/png",
+                source: "figma-selection",
+                nodeId: img.nodeId,
+              });
+            });
+            renderImagePreview();
+            postSystemMessage(`Exported ${result.count || result.images.length} image(s) from selection`, "info");
+          } else {
+            postSystemMessage("No images exported from selection", "info");
+          }
+        } catch (error) {
+          postSystemMessage(`Failed to export Figma selection: ${error.message}`, "error");
+        }
+      }
+
+      async function handleClipboardImage() {
+        try {
+          const items = await navigator.clipboard.read();
+        for (const item of items) {
+            if (item.types.includes("image/png") || item.types.includes("image/jpeg")) {
+              const blob = await item.getType(item.types.find(t => t.startsWith("image/")));
+              await addImageFromFile(blob);
+              postSystemMessage("Image pasted from clipboard", "info");
+              return;
+            }
+          }
+          postSystemMessage("No image found in clipboard", "info");
+        } catch (error) {
+          postSystemMessage(`Failed to read clipboard: ${error.message}`, "error");
+        }
+      }
+
+      chatSendButton.addEventListener("click", async () => {
+        const value = chatInput.value.trim();
+        if (!value && state.pendingImages.length === 0) return;
+
+        // Capture pending images before clearing
+        const imagesToSend = state.pendingImages.length
+          ? state.pendingImages.map((img) => ({ ...img }))
+          : [];
+        addChatEntry({ role: "user", content: value, images: imagesToSend });
+        chatInput.value = "";
+        // Reset composer height back to its minimum after sending
+        chatInput.style.height = "";
+
+        if (!state.connected || !state.socket) {
+          postSystemMessage(
+            "Connect to the relay before sending a prompt.",
+            "error"
+          );
+          return;
+        }
+
+        // Capture the last assistant message BEFORE we add the new placeholder entry
+        const previousAssistantEntry = [...state.chat.history]
+          .reverse()
+          .find(entry => entry.role === "assistant");
+        const previousAssistantMessage =
+          previousAssistantEntry && typeof previousAssistantEntry.content === "string"
+            ? previousAssistantEntry.content
+            : null;
+
+        if (imagesToSend.length > 0) {
+          state.lastImagePayload = imagesToSend.map((img) => ({ ...img }));
+        }
+        state.pendingImages = [];
+        renderImagePreview();
+
+        chatSendButton.disabled = true;
+        const assistantEntryId = addChatEntry({
+          role: "assistant",
+          content: "Thinking…",
+          status: "pending",
+        });
+
+        try {
+          // If we're waiting for a collection choice for a pending color creation, handle that first
+          if (state.pendingColorCreation) {
+            const answer = value.toLowerCase();
+            let parentCollectionName;
+
+            if (answer.includes("primitives")) {
+              parentCollectionName = "Primitives";
+            } else if (answer.includes("base")) {
+              parentCollectionName = "Base";
+            } else {
+              // Try to extract from "in the collection X" or "in X"
+              const match =
+                value.match(/in\s+(?:the\s+)?collection\s+(.+)/i) ||
+                value.match(/in\s+(.+)/i);
+              if (match && match[1]) {
+                parentCollectionName = match[1].trim();
+              } else if (value.trim().length > 0) {
+                // Fallback: treat the whole answer as the collection name
+                parentCollectionName = value.trim();
+              }
+            }
+
+            const pending = state.pendingColorCreation;
+            state.pendingColorCreation = null;
+
+            try {
+              const result = await sendCommand("create_color_variable_collection", {
+                collectionName: pending.groupName,
+                parentCollectionName,
+                baseColor: pending.baseColor,
+                shades: [pending.shade],
+              });
+
+              if (result && result.success) {
+                const msg =
+                  result.message ||
+                  `Created color variable "${pending.groupName} / ${pending.shade}" in collection "${parentCollectionName || pending.groupName}".`;
+                updateChatEntry(assistantEntryId, {
+                  content: msg,
+                  status: "ready",
+                });
+                postSystemMessage(msg, "info");
+            } else {
+                const err = (result && result.error) || "Unknown error";
+                const msg = `Failed to create color variable: ${err}`;
+                updateChatEntry(assistantEntryId, {
+                  content: msg,
+                  status: "error",
+                });
+                postSystemMessage(msg, "error");
+              }
+            } catch (error) {
+              const msg = `Error while creating color variable: ${
+                error && error.message ? error.message : String(error)
+              }`;
+              updateChatEntry(assistantEntryId, {
+                content: msg,
+                status: "error",
+              });
+              postSystemMessage(msg, "error");
+            } finally {
+              chatSendButton.disabled = false;
+            }
+            return;
+          }
+
+          const looksLikeSpaceCss =
+            value.includes(":root") && value.includes("--space-");
+          const looksLikeTypeCss =
+            value.includes(":root") && value.includes("--step-");
+
+          await ensureBridgeJoined(state.channel);
+          if (state.channel) {
+            await refreshCatalogs();
+          }
+            await refreshSceneContext();
+
+          // Fast path: direct Utopia CSS handling (bypass LLM)
+          if (looksLikeSpaceCss || looksLikeTypeCss) {
+            let messages = [];
+            let hadError = false;
+
+            if (looksLikeSpaceCss) {
+              try {
+                const spaceResult = await sendCommand(
+                  "create_spacing_variables",
+                  { utopiaCss: value }
+                );
+                if (spaceResult && spaceResult.success) {
+                  messages.push(
+                    spaceResult.message ||
+                      "Created/updated spacing variables from Utopia CSS."
+                  );
+                } else {
+                  hadError = true;
+                  messages.push(
+                    `Failed to create spacing variables: ${
+                      (spaceResult && spaceResult.error) || "Unknown error"
+                    }`
+                  );
+            }
+          } catch (error) {
+                hadError = true;
+                messages.push(
+                  `Error while creating spacing variables: ${
+                    error && error.message ? error.message : String(error)
+                  }`
+                );
+              }
+            }
+
+            if (looksLikeTypeCss) {
+              try {
+                const typeResult = await sendCommand("create_type_variables", {
+                  utopiaCss: value,
+                });
+                if (typeResult && typeResult.success) {
+                  messages.push(
+                    typeResult.message ||
+                      "Created/updated type variables from Utopia type CSS."
+                  );
+                } else {
+                  hadError = true;
+                  messages.push(
+                    `Failed to create type variables: ${
+                      (typeResult && typeResult.error) || "Unknown error"
+                    }`
+                  );
+                }
+              } catch (error) {
+                hadError = true;
+                messages.push(
+                  `Error while creating type variables: ${
+                    error && error.message ? error.message : String(error)
+                  }`
+                );
+              }
+            }
+
+            const combinedMessage = messages.join("\n\n");
+            updateChatEntry(assistantEntryId, {
+              content: combinedMessage,
+              status: hadError ? "error" : "ready",
+            });
+
+            postSystemMessage(combinedMessage, hadError ? "error" : "info");
+            return;
+          }
+
+          const userContext = buildUserContext();
+          if (previousAssistantMessage) {
+            userContext.previousAssistantMessage = previousAssistantMessage;
+          }
+
+          const componentNameFromPrompt = extractMissingComponentName(previousAssistantMessage);
+          const isComponentCreationConfirmation =
+            componentNameFromPrompt && isConfirmationResponse(value);
+
+          console.log(
+            "[talk-plugin] confirmation debug",
+            JSON.stringify(
+              {
+                previousAssistantMessageSnippet: previousAssistantMessage
+                  ? previousAssistantMessage.slice(0, 240)
+                  : null,
+                componentNameFromPrompt,
+                userInput: value,
+                normalizedUserInput: normalizeConfirmationCandidate(value),
+                isComponentCreationConfirmation: Boolean(isComponentCreationConfirmation),
+              },
+              null,
+              2
+            )
+          );
+
+          let outboundPrompt = value;
+          let pendingComponentCreation = null;
+
+          if (isComponentCreationConfirmation) {
+            pendingComponentCreation = {
+              componentName: componentNameFromPrompt,
+              imageCount:
+                (state.lastImagePayload && state.lastImagePayload.length) || imagesToSend.length,
+              sourceMessage: previousAssistantMessage,
+            };
+            outboundPrompt = `Yes, please create the "${componentNameFromPrompt}" component that was requested previously. Use the reference image(s) provided earlier to extract layout, colors, and typography, convert it into a reusable component, and then continue building the requested content module using that component.`;
+          }
+
+          if (pendingComponentCreation) {
+            userContext.pendingComponentCreation = pendingComponentCreation;
+          }
+
+          const contextLogPayload = {
+            componentCount: userContext.componentCatalogLength,
+            variableCount: userContext.variableCatalogLength,
+            hasPendingComponentCreation: Boolean(pendingComponentCreation),
+            pendingComponentCreation,
+          };
+
+          console.log(
+            "[talk-plugin] interpret_with_llm context",
+            JSON.stringify(contextLogPayload, null, 2)
+          );
+
+          // Convert images to format expected by server
+          const imagesPayload =
+            imagesToSend.length > 0
+              ? mapImagesForPayload(imagesToSend)
+              : pendingComponentCreation && state.lastImagePayload.length > 0
+              ? mapImagesForPayload(state.lastImagePayload)
+              : undefined;
+
+          const params = {
+            prompt: outboundPrompt,
+            userContext: userContext,
+            ...(imagesPayload && { images: imagesPayload }),
+          };
+
+          // Increase timeout for requests with images (vision models take longer)
+          const timeoutMs = imagesPayload && imagesPayload.length > 0 ? 120000 : 30000; // 2 minutes for images, 30s for text-only
+          const result = await sendCommand("interpret_with_llm", params, { timeoutMs });
+          const formatted = formatAssistantResult(result);
+          const executionFailed =
+            result &&
+            result.execution &&
+            result.execution.success === false;
+          
+          // If there's a Notes field (user-facing message like confirmation), don't mark as error
+          // Only mark as error if execution failed AND there's no user-facing message
+          const hasUserFacingMessage = typeof result?.notes === "string" && result.notes.trim().length > 0;
+          const shouldShowAsError = executionFailed && !hasUserFacingMessage;
+
+          updateChatEntry(assistantEntryId, {
+            content: formatted,
+            status: shouldShowAsError ? "error" : "ready",
+          });
+
+          if (executionFailed && result.execution.error) {
+            postSystemMessage(
+              `Plan execution failed: ${result.execution.error}`,
+              "error"
+            );
+          }
+        } catch (error) {
+          updateChatEntry(assistantEntryId, {
+            content: `Error: ${error.message || String(error)}`,
+            status: "error",
+          });
+        } finally {
+          chatSendButton.disabled = false;
+        }
+      });
+
+      chatClearButton.addEventListener("click", () => {
+        clearChatHistory();
+      });
+
+      // Image upload event handlers
+      const composer = document.getElementById("composer");
+      const fileInput = document.getElementById("file-input");
+      const attachButton = document.getElementById("btn-chat-attach");
+
+      // Drag and drop
+      if (composer) {
+        composer.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          composer.classList.add("drag-over");
+        });
+
+        composer.addEventListener("dragleave", (e) => {
+          e.preventDefault();
+          composer.classList.remove("drag-over");
+        });
+
+        composer.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          composer.classList.remove("drag-over");
+          const files = Array.from(e.dataTransfer.files).filter(file => file.type.startsWith("image/"));
+          for (const file of files) {
+            await addImageFromFile(file);
+          }
+        });
+      }
+
+      // File input
+      if (fileInput) {
+        fileInput.addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files).filter(file => file.type.startsWith("image/"));
+          for (const file of files) {
+            await addImageFromFile(file);
+          }
+          fileInput.value = ""; // Reset input
+        });
+      }
+
+      // Attach button
+      if (attachButton) {
+        attachButton.addEventListener("click", () => {
+          fileInput?.click();
+        });
+      }
+
+      // Clipboard paste (Ctrl+V / Cmd+V)
+      if (chatInput) {
+        chatInput.addEventListener("paste", async (e) => {
+          const items = e.clipboardData?.items;
+          if (items) {
+            for (let i = 0; i < items.length; i++) {
+              const item = items[i];
+              if (item.type.startsWith("image/")) {
+                e.preventDefault();
+                const blob = item.getAsFile();
+                if (blob) {
+                  await addImageFromFile(blob);
+                  postSystemMessage("Image pasted from clipboard", "info");
+                }
+            break;
+          }
+        }
+          }
+        });
+      }
+
+      // Keyboard shortcut: Ctrl+Shift+I / Cmd+Shift+I to export Figma selection
+      document.addEventListener("keydown", async (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "I") {
+          e.preventDefault();
+          await exportFigmaSelection();
+        }
+      });
+
+      // Auto-expand chat input height based on content (grow upwards, not downwards)
+      if (chatInput) {
+        const chatInputMinHeight = 110; // sync with CSS min-height
+        const chatInputMaxHeight = 160; // cap so composer doesn't cover the viewport
+
+        const autoResizeChatInput = () => {
+          chatInput.style.height = "auto";
+          const nextHeight = Math.min(
+            chatInputMaxHeight,
+            Math.max(chatInputMinHeight, chatInput.scrollHeight)
+          );
+          chatInput.style.height = `${nextHeight}px`;
+        };
+
+        // Initial sizing
+        autoResizeChatInput();
+
+        chatInput.addEventListener("input", autoResizeChatInput);
+
+        chatInput.addEventListener("keydown", (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+            event.preventDefault();
+            chatSendButton.click();
+          }
+        });
+      }
+
+      // Wire up "Create spacing variables" to Utopia Space Calculator CSS
+      if (createSpacingButton) {
+        createSpacingButton.addEventListener("click", async () => {
+          const input = utopiaUrlInput && typeof utopiaUrlInput.value === "string"
+            ? utopiaUrlInput.value.trim()
+            : "";
+
+        if (!input) {
+            postSystemMessage(
+              "Please paste Utopia Space Calculator CSS before creating spacing variables.",
+              "info"
+              );
+          return;
+        }
+
+          try {
+            const result = await sendCommand("create_spacing_variables", {
+              utopiaCss: input,
+            });
+
+            if (result && result.success) {
+              postSystemMessage(
+                result.message ||
+                  "Created/updated spacing variables from Utopia URL.",
+                "info"
+              );
+            } else {
+              postSystemMessage(
+                `Failed to create spacing variables: ${
+                  (result && result.error) || "Unknown error"
+                }`,
+                "error"
+              );
+            }
+          } catch (error) {
+            postSystemMessage(
+              `Error while creating spacing variables: ${
+                error && error.message ? error.message : String(error)
+              }`,
+              "error"
+            );
+          }
+        });
+      }
+
+      // Wire up "Create type variables" to Utopia Type Calculator CSS
+      if (createTypeButton) {
+        createTypeButton.addEventListener("click", async () => {
+          const input =
+            utopiaTypeInput && typeof utopiaTypeInput.value === "string"
+              ? utopiaTypeInput.value.trim()
+              : "";
+
+        if (!input) {
+            postSystemMessage(
+              "Please paste Utopia Type Calculator CSS before creating type variables.",
+              "info"
+            );
+          return;
+        }
+
+          try {
+            const result = await sendCommand("create_type_variables", {
+              utopiaCss: input,
+            });
+
+            if (result && result.success) {
+              postSystemMessage(
+                result.message ||
+                  "Created/updated type variables from Utopia type CSS.",
+                "info"
+              );
+            } else {
+              postSystemMessage(
+                `Failed to create type variables: ${
+                  (result && result.error) || "Unknown error"
+                }`,
+                "error"
+              );
+            }
+        } catch (error) {
+            postSystemMessage(
+              `Error while creating type variables: ${
+                error && error.message ? error.message : String(error)
+              }`,
+              "error"
+            );
+          }
+        });
+      }
+
+      const initialPort = parseInt(portInput.value, 10) || state.serverPort;
+      state.serverPort = initialPort;
+      updateConnectionStatus(
+        false,
+        `Connecting to ws://localhost:${initialPort}…`
+      );
+      postSystemMessage(
+        `Attempting to connect to ws://localhost:${initialPort}…`,
+        "info"
+      );
+      connectToServer(initialPort);
+
+      // Settings UI functions
+      function updatePluginSettingsUI(settings) {
+        if (settings.autoOpenEnabled !== undefined) {
+          state.autoOpenEnabled = settings.autoOpenEnabled;
+          const toggle = document.getElementById("toggle-auto-open");
+          if (toggle) {
+            toggle.classList.toggle("active", settings.autoOpenEnabled);
+          }
+        }
+        if (settings.uiMode) {
+          state.uiMode = settings.uiMode;
+          applyUIMode(settings.uiMode);
+        }
+      }
+
+      function applyUIMode(mode) {
+        document.body.classList.toggle("compact", mode === "compact");
+        const header = document.getElementById("header");
+        const settingsPanel = document.getElementById("settings-panel");
+        if (header) header.classList.toggle("compact", mode === "compact");
+        if (settingsPanel) settingsPanel.classList.toggle("compact", mode === "compact");
+        
+        // Update UI mode buttons
+        const normalBtn = document.getElementById("ui-mode-normal");
+        const compactBtn = document.getElementById("ui-mode-compact");
+        if (normalBtn) normalBtn.classList.toggle("active", mode === "normal");
+        if (compactBtn) compactBtn.classList.toggle("active", mode === "compact");
+      }
+
+      function sendPluginSettings(settings) {
+        try {
+          parent.postMessage({
+            pluginMessage: {
+              type: "update-plugin-settings",
+              ...settings,
+            },
+          }, "*");
+        } catch (error) {
+          console.error("Error sending plugin settings:", error);
+        }
+      }
+
+      // Settings button toggle
+      const settingsButton = document.getElementById("btn-settings");
+      const settingsPanel = document.getElementById("settings-panel");
+      if (settingsButton && settingsPanel) {
+        settingsButton.addEventListener("click", (e) => {
+          e.stopPropagation();
+          settingsPanel.classList.toggle("visible");
+        });
+        
+        // Close settings panel when clicking outside
+        document.addEventListener("click", (e) => {
+          if (!settingsPanel.contains(e.target) && e.target !== settingsButton) {
+            settingsPanel.classList.remove("visible");
+          }
+        });
+      }
+
+      // Auto-open toggle
+      const autoOpenToggle = document.getElementById("toggle-auto-open");
+      if (autoOpenToggle) {
+        autoOpenToggle.classList.toggle("active", state.autoOpenEnabled);
+        autoOpenToggle.addEventListener("click", () => {
+          state.autoOpenEnabled = !state.autoOpenEnabled;
+          autoOpenToggle.classList.toggle("active", state.autoOpenEnabled);
+          sendPluginSettings({ autoOpenEnabled: state.autoOpenEnabled });
+        });
+      }
+
+      // UI mode buttons
+      const uiModeNormal = document.getElementById("ui-mode-normal");
+      const uiModeCompact = document.getElementById("ui-mode-compact");
+      if (uiModeNormal) {
+        uiModeNormal.addEventListener("click", () => {
+          state.uiMode = "normal";
+          applyUIMode("normal");
+          sendPluginSettings({ uiMode: "normal" });
+        });
+      }
+      if (uiModeCompact) {
+        uiModeCompact.addEventListener("click", () => {
+          state.uiMode = "compact";
+          applyUIMode("compact");
+          sendPluginSettings({ uiMode: "compact" });
+        });
+      }
+
+      // Notify plugin that UI is opened
+      try {
+        parent.postMessage({
+          pluginMessage: {
+            type: "plugin-opened",
+          },
+        }, "*");
+      } catch (error) {
+        console.warn("Could not send plugin-opened message:", error);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "name": "Cursor MCP Plugin",
+  "id": "cursor-mcp-plugin",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": [
+    "figma",
+    "figjam"
+  ],
+  "permissions": [],
+  "networkAccess": {
+    "allowedDomains": [
+      "https://google.com",
+      "https://utopia.fyi",
+      "https://www.egecarpets.com",
+      "https://egecarpets.com",
+      "https://images.ctfassets.net",
+      "https://assets.ctfassets.net",
+      "https://images.prismic.io",
+      "https://cdn.shopify.com",
+      "https://images.weserv.nl"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:3055",
+      "ws://localhost:3055"
+    ]
+  },
+  "documentAccess": "write",
+  "enableProposedApi": true,
+  "enablePrivatePluginApi": true,
+  "menu": [
+    {
+      "name": "Open FigmaFriend",
+      "command": "open"
+    }
+  ],
+  "relaunchButtons": [
+    {
+      "command": "open",
+      "name": "Open FigmaFriend"
+    }
+  ]
+}
